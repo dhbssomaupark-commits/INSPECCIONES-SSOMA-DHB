@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F2942" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Inspección FEN" />
+  <title>Inspección FEN - DHB Construcciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- ExcelJS + FileSaver para generar .xlsx con imágenes y logo incrustados -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <style>
+    :root {
+      --navy: #0F2942;
+      --navy-light: #1A3D5E;
+      --orange: #F97316;
+      --orange-dark: #EA580C;
+      --yellow: #FACC15;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --green: #16A34A;
+      --green-bg: #DCFCE7;
+      --red: #DC2626;
+      --red-bg: #FEE2E2;
+      --slate-bg: #F1F5F9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 96px;
+    }
+
+    /* TOP HEADER */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #FFFFFF;
+      border-bottom: 2px solid var(--navy);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(15, 41, 66, 0.08);
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-install {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-reset {
+      background: var(--slate-bg);
+      color: var(--navy);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* STEPPER */
+    .stepper-wrap {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 16px 14px;
+    }
+
+    .steps-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .step-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid transparent;
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+      color: #CBD5E1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .step-pill.active {
+      background: #FFFFFF;
+      color: var(--navy);
+      border-color: var(--orange);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    .step-pill.done {
+      background: rgba(22, 163, 74, 0.25);
+      color: #DCFCE7;
+    }
+
+    .step-pill.active.done {
+      background: #FFFFFF;
+      color: var(--navy);
+    }
+
+    /* MAIN CONTAINER */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0 0 4px 0;
+    }
+
+    .section-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 14px 0;
+    }
+
+    /* FORM ELEMENTS */
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+      color: var(--text);
+      background: #FFFFFF;
+      transition: border-color 0.15s;
+    }
+
+    .input-control:focus {
+      outline: none;
+      border-color: var(--navy);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* CHIPS */
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      background: var(--slate-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip.selected {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+
+    /* CHECKLIST SUMMARY & QUICK ACTION */
+    .checklist-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #FFFFFF;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .counters {
+      display: flex;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .badge-c { background: var(--green-bg); color: var(--green); padding: 5px 10px; border-radius: 8px; }
+    .badge-nc { background: var(--red-bg); color: var(--red); padding: 5px 10px; border-radius: 8px; }
+    .badge-na { background: var(--slate-bg); color: #475569; padding: 5px 10px; border-radius: 8px; }
+
+    .btn-all-ok {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* CHECKLIST ITEM CARD */
+    .item-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1.5px solid var(--border);
+      transition: border-color 0.2s;
+    }
+
+    .item-card.status-C { border-left: 5px solid var(--green); }
+    .item-card.status-NC { border-left: 5px solid var(--red); border-color: #FCA5A5; }
+    .item-card.status-NA { border-left: 5px solid #94A3B8; }
+
+    .item-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .item-num {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      min-width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .item-text {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .status-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .st-btn {
+      padding: 11px 6px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .st-btn.active-C {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+
+    .st-btn.active-NC {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .st-btn.active-NA {
+      background: #475569;
+      color: #fff;
+      border-color: #475569;
+    }
+
+    /* OBSERVACIÓN + EVIDENCIA FOTOGRÁFICA AL COSTADO */
+    .obs-photo-row {
+      display: grid;
+      grid-template-columns: 1fr 122px;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .obs-input {
+      width: 100%;
+      min-height: 86px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 13.5px;
+      resize: vertical;
+      background: #F8FAFC;
+      color: var(--text);
+    }
+
+    .obs-input:focus {
+      outline: none;
+      border-color: var(--navy);
+      background: #FFFFFF;
+    }
+
+    .photo-slot {
+      border: 1.5px dashed #94A3B8;
+      border-radius: 12px;
+      background: #F1F5F9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      position: relative;
+      overflow: hidden;
+      min-height: 86px;
+      gap: 4px;
+    }
+
+    .photo-slot.has-photo {
+      border-style: solid;
+      border-color: var(--navy);
+      padding: 0;
+    }
+
+    .photo-slot img {
+      width: 100%;
+      height: 86px;
+      object-fit: cover;
+      display: block;
+      cursor: pointer;
+    }
+
+    .photo-action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-cam-direct {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .btn-gal-direct {
+      background: #FFFFFF;
+      color: var(--navy);
+      border: 1px solid #CBD5E1;
+    }
+
+    .photo-remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(220, 38, 38, 0.92);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    /* NC EXTRA FIELDS */
+    .nc-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #FCA5A5;
+      background: #FEF2F2;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .nc-box-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--red);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* SIGNATURES */
+    .sig-card {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #FFFFFF;
+    }
+
+    .sig-preview {
+      height: 90px;
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 10px;
+      background: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 8px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .sig-preview img {
+      max-height: 84px;
+      max-width: 100%;
+    }
+
+    /* DOWNLOAD BUTTONS */
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 480px) {
+      .export-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-excel {
+      background: #15803D;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.25);
+    }
+
+    .btn-pdf {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(15, 41, 66, 0.25);
+    }
+
+    /* BOTTOM FIXED BAR */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      z-index: 40;
+      box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    .bottom-inner {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-prev {
+      background: var(--slate-bg);
+      color: var(--navy);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-next {
+      flex: 1;
+      background: var(--orange);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 15.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 480px;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    #sigCanvas {
+      width: 100%;
+      height: 200px;
+      border: 2px solid var(--navy);
+      border-radius: 12px;
+      background: #F8FAFC;
+      touch-action: none;
+      display: block;
+    }
+
+    /* CÁMARA INTEGRADA EN EL APLICATIVO */
+    .camera-viewport {
+      width: 100%;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #cameraVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .camera-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-shutter {
+      flex: 2;
+      background: var(--orange);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+    }
+
+    .btn-cam-switch {
+      flex: 1;
+      background: var(--slate-bg);
+      color: var(--navy);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* PRINT / PDF FORMAT */
+    #printReport {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .app-header, .stepper-wrap, .container, .bottom-bar, .modal-backdrop {
+        display: none !important;
+      }
+      #printReport {
+        display: block !important;
+        width: 100%;
+        color: #000;
+        font-size: 9.5px;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+    }
+
+    .print-header-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+    }
+    .print-header-table td {
+      border: 1px solid #1E293B;
+      padding: 5px 8px;
+      vertical-align: middle;
+    }
+    .print-meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+    }
+    .print-meta-table td {
+      border: 1px solid #94A3B8;
+      padding: 4px 6px;
+      font-size: 9px;
+    }
+    .print-main-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+    }
+    .print-main-table th {
+      background: #0F2942 !important;
+      color: #FFFFFF !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      border: 1px solid #1E293B;
+      padding: 5px 4px;
+      font-size: 8.5px;
+      text-align: center;
+    }
+    .print-main-table td {
+      border: 1px solid #94A3B8;
+      padding: 4px 5px;
+      font-size: 8.5px;
+      vertical-align: middle;
+    }
+    .print-photo-thumb {
+      width: 68px;
+      height: 52px;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto;
+      border: 1px solid #CBD5E1;
+    }
+    .print-sig-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+    .print-sig-table td {
+      width: 33.33%;
+      border: 1px solid #94A3B8;
+      text-align: center;
+      padding: 6px;
+      vertical-align: bottom;
+      height: 75px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER CON LOGO OFICIAL DHB -->
+  <header class="app-header">
+    <div class="brand-wrap">
+      <!-- LOGO OFICIAL DHB CONSTRUCCIONES -->
+      <svg width="112" height="40" viewBox="0 0 280 100" xmlns="http://www.w3.org/2000/svg" aria-label="DHB Construcciones">
+        <rect width="280" height="100" fill="#FFFFFF" rx="6"/>
+        <text x="8" y="65" font-family="'Plus Jakarta Sans', Arial Black, sans-serif" font-weight="900" font-size="64" fill="#0A0A0A" letter-spacing="-2">DHB</text>
+        <!-- Rombo geométrico amarillo y negro -->
+        <g transform="translate(212, 38) rotate(-36)">
+          <rect x="-24" y="-24" width="48" height="48" fill="#FDE047"/>
+          <polygon points="-19,-24 24,-24 8,24 -19,24" fill="#0A0A0A"/>
+          <polygon points="15,24 24,-4 24,24" fill="#0A0A0A"/>
+        </g>
+        <text x="14" y="89" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="600" font-size="18.5" fill="#6B7280" letter-spacing="1.5">CONSTRUCCIONES</text>
+      </svg>
+      <div>
+        <div class="brand-title">INSPECCIÓN FEN</div>
+        <div class="brand-sub">Controles Preventivos Acero</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="installBtn" class="btn-install" onclick="triggerInstall()">📲 Instalar</button>
+      <button type="button" class="btn-reset" onclick="resetForm()" title="Nueva inspección">🔄 Nueva</button>
+    </div>
+  </header>
+
+  <!-- STEPPER -->
+  <div class="stepper-wrap">
+    <div class="steps-nav">
+      <button type="button" class="step-pill active" id="pill-1" onclick="goStep(1)">1. Datos</button>
+      <button type="button" class="step-pill" id="pill-2" onclick="goStep(2)">2. Inspección (11)</button>
+      <button type="button" class="step-pill" id="pill-3" onclick="goStep(3)">3. Firmas y Descarga</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+
+    <!-- STEP 1: DATOS GENERALES -->
+    <section id="step-1">
+      <div class="card">
+        <h2 class="section-title">Datos de la Inspección</h2>
+        <p class="section-desc">Completa los datos rápidos del frente de trabajo. Se guardan automáticamente.</p>
+
+        <div class="field-group">
+          <label class="field-label">Proyecto / Obra *</label>
+          <input type="text" id="proyecto" class="input-control" placeholder="Ej. Torre Empresarial San Isidro" oninput="saveState()" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field-group">
+            <label class="field-label">Fecha *</label>
+            <input type="date" id="fecha" class="input-control" oninput="saveState()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">N.° de Inspección</label>
+            <input type="text" id="numInspeccion" class="input-control" placeholder="Ej. FEN-001" oninput="saveState()" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Inspector / PDR *</label>
+          <input type="text" id="inspector" class="input-control" placeholder="Nombre del prevencionista o inspector" oninput="saveState()" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Área / Frente de Acero</label>
+          <input type="text" id="area" class="input-control" placeholder="Selecciona o escribe el frente" oninput="saveState()" />
+          <div class="chips-row" id="areaChips">
+            <button type="button" class="chip" onclick="selectChip('area', 'Habilitado de acero', this)">Habilitado</button>
+            <button type="button" class="chip" onclick="selectChip('area', 'Corte y doblado', this)">Corte y doblado</button>
+            <button type="button" class="chip" onclick="selectChip('area', 'Armado en losa / placas', this)">Armado en losa</button>
+            <button type="button" class="chip" onclick="selectChip('area', 'Colocación de acero', this)">Colocación</button>
+            <button type="button" class="chip" onclick="selectChip('area', 'Almacén temporal de acero', this)">Almacén acero</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Actividad Inspeccionada</label>
+          <input type="text" id="actividad" class="input-control" placeholder="Ej. Habilitado y armado de columnas nivel 3" oninput="saveState()" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Clima Observado</label>
+          <input type="hidden" id="clima" value="Soleado / Calor intenso" />
+          <div class="chips-row" id="climaChips">
+            <button type="button" class="chip selected" onclick="selectChip('clima', 'Soleado / Calor intenso', this)">☀️ Soleado</button>
+            <button type="button" class="chip" onclick="selectChip('clima', 'Nublado', this)">⛅ Nublado</button>
+            <button type="button" class="chip" onclick="selectChip('clima', 'Llovizna / Humedad', this)">🌦️ Llovizna</button>
+            <button type="button" class="chip" onclick="selectChip('clima', 'Viento fuerte', this)">💨 Viento</button>
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-bottom:0;">
+          <label class="field-label">Tipo de Inspección</label>
+          <input type="hidden" id="tipoInspeccion" value="Inicial" />
+          <div class="chips-row" id="tipoChips">
+            <button type="button" class="chip selected" onclick="selectChip('tipoInspeccion', 'Inicial', this)">📋 Inicial</button>
+            <button type="button" class="chip" onclick="selectChip('tipoInspeccion', 'Seguimiento', this)">🔁 Seguimiento</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: CHECKLIST 11 PUNTOS CON CÁMARA Y GALERÍA AL COSTADO DE OBSERVACIÓN -->
+    <section id="step-2" style="display:none;">
+      <div class="checklist-toolbar">
+        <div class="counters">
+          <span class="badge-c">C: <span id="cntC">0</span></span>
+          <span class="badge-nc">NC: <span id="cntNC">0</span></span>
+          <span class="badge-na">NA: <span id="cntNA">0</span></span>
+        </div>
+        <button type="button" class="btn-all-ok" onclick="markAllConforme()">✅ Todo Conforme</button>
+      </div>
+
+      <div id="checklistContainer"></div>
+    </section>
+
+    <!-- STEP 3: FIRMAS Y DESCARGA -->
+    <section id="step-3" style="display:none;">
+      <div class="card">
+        <h2 class="section-title">Firmas Digitales</h2>
+        <p class="section-desc">Toca cada recuadro para firmar directamente con el dedo en pantalla.</p>
+
+        <div class="sig-card">
+          <label class="field-label">1. Inspector / PDR</label>
+          <input type="text" id="firmaNombre1" class="input-control" placeholder="Nombre y cargo del Inspector / PDR" oninput="saveState()" />
+          <div class="sig-preview" id="sigPrev1" onclick="openSigModal(1)">
+            <span style="color:#64748B; font-size:13px; font-weight:700;">✍️ Tocar aquí para firmar</span>
+          </div>
+        </div>
+
+        <div class="sig-card">
+          <label class="field-label">2. Responsable del Área</label>
+          <input type="text" id="firmaNombre2" class="input-control" placeholder="Nombre del Jefe de Grupo / Capataz" oninput="saveState()" />
+          <div class="sig-preview" id="sigPrev2" onclick="openSigModal(2)">
+            <span style="color:#64748B; font-size:13px; font-weight:700;">✍️ Tocar aquí para firmar</span>
+          </div>
+        </div>
+
+        <div class="sig-card" style="margin-bottom:0;">
+          <label class="field-label">3. Representante SSOMA del Proyecto (opcional)</label>
+          <input type="text" id="firmaNombre3" class="input-control" placeholder="Nombre del Representante SSOMA" oninput="saveState()" />
+          <div class="sig-preview" id="sigPrev3" onclick="openSigModal(3)">
+            <span style="color:#64748B; font-size:13px; font-weight:700;">✍️ Tocar aquí para firmar</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Descargar Formato Oficial</h2>
+        <p class="section-desc">El documento incluye el logo oficial de DHB Construcciones, los 11 puntos evaluados, las observaciones con su evidencia fotográfica al costado y las firmas.</p>
+        <div class="export-grid">
+          <button type="button" class="btn-excel" onclick="downloadExcel()">📊 Descargar Excel (.xlsx)</button>
+          <button type="button" class="btn-pdf" onclick="downloadPDF()">📄 Guardar / Imprimir PDF</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button type="button" class="btn-prev" id="btnPrev" onclick="prevStep()" style="display:none;">← Atrás</button>
+      <button type="button" class="btn-next" id="btnNext" onclick="nextStep()">Siguiente: Lista de Inspección →</button>
+    </div>
+  </div>
+
+  <!-- MODAL DE CÁMARA INTEGRADA EN EL APLICATIVO -->
+  <div class="modal-backdrop" id="cameraModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong id="cameraModalTitle" style="color:var(--navy); font-size:15px;">📷 Tomar Evidencia - Ítem 1</strong>
+        <button type="button" onclick="closeCameraModal()" style="border:none; background:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <div class="camera-viewport">
+        <video id="cameraVideo" autoplay playsinline></video>
+      </div>
+      <div class="camera-controls">
+        <button type="button" class="btn-cam-switch" onclick="switchCameraFacing()">🔄 Cambiar cámara</button>
+        <button type="button" class="btn-shutter" onclick="captureCameraPhoto()">📸 Capturar Foto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE FIRMA -->
+  <div class="modal-backdrop" id="sigModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong id="sigModalTitle" style="color:var(--navy); font-size:15px;">Firmar en el recuadro</strong>
+        <button type="button" onclick="closeSigModal()" style="border:none; background:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <canvas id="sigCanvas" width="440" height="200"></canvas>
+      <div style="display:flex; gap:10px; margin-top:12px;">
+        <button type="button" onclick="clearCanvas()" style="flex:1; padding:12px; border-radius:10px; border:1.5px solid var(--border); background:#F1F5F9; font-weight:700; cursor:pointer;">🗑️ Limpiar</button>
+        <button type="button" onclick="saveSignature()" style="flex:2; padding:12px; border-radius:10px; border:none; background:var(--navy); color:#fff; font-weight:800; cursor:pointer;">✅ Guardar Firma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INSTRUCCIONES INSTALAR EN CELULAR -->
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="color:var(--navy); font-size:16px;">📲 Instalar App en el Celular</strong>
+        <button type="button" onclick="document.getElementById('installModal').classList.remove('open')" style="border:none; background:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <p style="font-size:13.5px; color:#334155; line-height:1.5; margin-top:0;">
+        Instala esta aplicación en tu pantalla principal para abrirla como app nativa incluso sin señal en obra:
+      </p>
+      <div style="background:#F8FAFC; padding:12px; border-radius:12px; border:1px solid var(--border); font-size:13px; margin-bottom:10px;">
+        <strong>🤖 Android (Chrome):</strong><br/>
+        Toca el menú <strong>⋮</strong> (arriba a la derecha) → selecciona <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.
+      </div>
+      <div style="background:#F8FAFC; padding:12px; border-radius:12px; border:1px solid var(--border); font-size:13px;">
+        <strong>🍎 iPhone (Safari):</strong><br/>
+        Toca el botón <strong>Compartir (□↑)</strong> abajo → selecciona <strong>"Agregar a inicio"</strong>.
+      </div>
+    </div>
+  </div>
+
+  <!-- PLANTILLA OCULTA PARA IMPRESIÓN / PDF OFICIAL -->
+  <div id="printReport"></div>
+
+  <script>
+    // LOS 11 PUNTOS EXACTOS DEL FORMATO DHB CONSTRUCCIONES
+    const ITEMS_BASE = [
+      { id: 1, text: "Punto de hidratación operativo." },
+      { id: 2, text: "Bloqueador solar disponible." },
+      { id: 3, text: "Personal con casco, lentes, guantes y ropa de trabajo adecuada." },
+      { id: 4, text: "Barras de acero almacenadas de manera estable." },
+      { id: 5, text: "Puntas expuestas protegidas con capuchones." },
+      { id: 6, text: "Paquetes de acero correctamente estabilizados, arriostrados o amarrados." },
+      { id: 7, text: "Pasillos libres para ingresar al área de corte; área señalizada y delimitada." },
+      { id: 8, text: "Retazos de acero retirados o depositados en tacho amarillo de acopio temporal." },
+      { id: 9, text: "Accesos y rutas de evacuación despejados." },
+      { id: 10, text: "Instalaciones y equipos eléctricos protegidos frente a humedad o agua." },
+      { id: 11, text: "Materiales y objetos susceptibles de desplazarse por viento correctamente asegurados." }
+    ];
+
+    const STORAGE_KEY = "dhb_inspeccion_fen_v4";
+    let currentStep = 1;
+    let activeSigIndex = 1;
+    let deferredPrompt = null;
+
+    // Variables para cámara integrada en la app
+    let activeCameraItemIdx = null;
+    let cameraStream = null;
+    let cameraFacingMode = "environment"; // Cámara trasera por defecto
+
+    let state = {
+      proyecto: "",
+      fecha: new Date().toISOString().split("T")[0],
+      numInspeccion: "FEN-001",
+      inspector: "",
+      area: "",
+      actividad: "",
+      clima: "Soleado / Calor intenso",
+      tipoInspeccion: "Inicial",
+      items: ITEMS_BASE.map(it => ({
+        id: it.id,
+        text: it.text,
+        status: "",
+        obs: "",
+        photo: "",
+        accion: "",
+        responsable: "",
+        fechaComp: "",
+        fechaCierre: ""
+      })),
+      firmas: {
+        1: { nombre: "", img: "" },
+        2: { nombre: "", img: "" },
+        3: { nombre: "", img: "" }
+      }
+    };
+
+    // LOGO DHB EN BASE64 PNG PARA EXCEL Y MANIFEST
+    function getDhbLogoDataUrl(width = 420, height = 150) {
+      const c = document.createElement("canvas");
+      c.width = width;
+      c.height = height;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, width, height);
+
+      // Texto DHB
+      ctx.fillStyle = "#0A0A0A";
+      ctx.font = "900 94px Arial, sans-serif";
+      ctx.fillText("DHB", 14, 96);
+
+      // Rombo amarillo y negro
+      ctx.save();
+      ctx.translate(316, 56);
+      ctx.rotate((-36 * Math.PI) / 180);
+      ctx.fillStyle = "#FDE047";
+      ctx.fillRect(-35, -35, 70, 70);
+
+      ctx.fillStyle = "#0A0A0A";
+      ctx.beginPath();
+      ctx.moveTo(-28, -35);
+      ctx.lineTo(35, -35);
+      ctx.lineTo(12, 35);
+      ctx.lineTo(-28, 35);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(22, 35);
+      ctx.lineTo(35, -6);
+      ctx.lineTo(35, 35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Texto CONSTRUCCIONES
+      ctx.fillStyle = "#6B7280";
+      ctx.font = "600 26px Arial, sans-serif";
+      ctx.fillText("CONSTRUCCIONES", 22, 132);
+
+      return c.toDataURL("image/png");
+    }
+
+    // CONFIGURAR PWA DINÁMICA (MANIFEST + ICONO EN PANTALLA PRINCIPAL)
+    function setupPWA() {
+      const iconCanvas = document.createElement("canvas");
+      iconCanvas.width = 512;
+      iconCanvas.height = 512;
+      const ctx = iconCanvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.fillStyle = "#0A0A0A";
+      ctx.font = "900 128px Arial, sans-serif";
+      ctx.fillText("DHB", 36, 265);
+
+      ctx.save();
+      ctx.translate(415, 215);
+      ctx.rotate((-36 * Math.PI) / 180);
+      ctx.fillStyle = "#FDE047";
+      ctx.fillRect(-44, -44, 88, 88);
+      ctx.fillStyle = "#0A0A0A";
+      ctx.beginPath();
+      ctx.moveTo(-36, -44);
+      ctx.lineTo(44, -44);
+      ctx.lineTo(16, 44);
+      ctx.lineTo(-36, 44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(28, 44);
+      ctx.lineTo(44, -8);
+      ctx.lineTo(44, 44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = "#6B7280";
+      ctx.font = "700 32px Arial, sans-serif";
+      ctx.fillText("CONSTRUCCIONES", 48, 325);
+
+      const iconUrl = iconCanvas.toDataURL("image/png");
+      const appleLink = document.createElement("link");
+      appleLink.rel = "apple-touch-icon";
+      appleLink.href = iconUrl;
+      document.head.appendChild(appleLink);
+
+      const manifest = {
+        name: "Inspección FEN - DHB Construcciones",
+        short_name: "Inspección FEN",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#FFFFFF",
+        theme_color: "#0F2942",
+        icons: [{ src: iconUrl, sizes: "512x512", type: "image/png" }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = URL.createObjectURL(blob);
+      document.head.appendChild(manifestLink);
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+      } else {
+        document.getElementById("installModal").classList.add("open");
+      }
+    }
+
+    // CARGAR Y GUARDAR ESTADO
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+
+      document.getElementById("proyecto").value = state.proyecto || "";
+      document.getElementById("fecha").value = state.fecha || new Date().toISOString().split("T")[0];
+      document.getElementById("numInspeccion").value = state.numInspeccion || "FEN-001";
+      document.getElementById("inspector").value = state.inspector || "";
+      document.getElementById("area").value = state.area || "";
+      document.getElementById("actividad").value = state.actividad || "";
+      document.getElementById("clima").value = state.clima || "Soleado / Calor intenso";
+      document.getElementById("tipoInspeccion").value = state.tipoInspeccion || "Inicial";
+
+      syncChips("climaChips", state.clima);
+      syncChips("tipoChips", state.tipoInspeccion);
+
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById("firmaNombre" + i).value = state.firmas[i]?.nombre || "";
+        renderSigPreview(i);
+      }
+    }
+
+    function saveState() {
+      state.proyecto = document.getElementById("proyecto").value;
+      state.fecha = document.getElementById("fecha").value;
+      state.numInspeccion = document.getElementById("numInspeccion").value;
+      state.inspector = document.getElementById("inspector").value;
+      state.area = document.getElementById("area").value;
+      state.actividad = document.getElementById("actividad").value;
+      state.clima = document.getElementById("clima").value;
+      state.tipoInspeccion = document.getElementById("tipoInspeccion").value;
+
+      for (let i = 1; i <= 3; i++) {
+        state.firmas[i].nombre = document.getElementById("firmaNombre" + i).value;
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function resetForm() {
+      if (!confirm("¿Deseas iniciar una nueva inspección en blanco?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    // CHIPS
+    function selectChip(fieldId, value, btn) {
+      document.getElementById(fieldId).value = value;
+      const parent = btn.parentElement;
+      parent.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+      btn.classList.add("selected");
+      saveState();
+    }
+
+    function syncChips(containerId, activeValue) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.querySelectorAll(".chip").forEach(chip => {
+        if (chip.getAttribute("onclick")?.includes(activeValue)) {
+          chip.classList.add("selected");
+        } else {
+          chip.classList.remove("selected");
+        }
+      });
+    }
+
+    // NAVEGACIÓN ENTRE PASOS
+    function goStep(step) {
+      saveState();
+      currentStep = step;
+      [1, 2, 3].forEach(s => {
+        document.getElementById("step-" + s).style.display = s === step ? "block" : "none";
+        const pill = document.getElementById("pill-" + s);
+        pill.classList.toggle("active", s === step);
+      });
+
+      const btnPrev = document.getElementById("btnPrev");
+      const btnNext = document.getElementById("btnNext");
+
+      if (step === 1) {
+        btnPrev.style.display = "none";
+        btnNext.style.display = "block";
+        btnNext.textContent = "Siguiente: Lista de Inspección →";
+      } else if (step === 2) {
+        btnPrev.style.display = "block";
+        btnNext.style.display = "block";
+        btnNext.textContent = "Siguiente: Firmas y Descarga →";
+        renderChecklist();
+      } else {
+        btnPrev.style.display = "block";
+        btnNext.style.display = "none";
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function nextStep() {
+      if (currentStep < 3) goStep(currentStep + 1);
+    }
+
+    function prevStep() {
+      if (currentStep > 1) goStep(currentStep - 1);
+    }
+
+    // RENDER CHECKLIST CON CÁMARA INTEGRADA + GALERÍA AL COSTADO DE OBSERVACIÓN
+    function renderChecklist() {
+      const container = document.getElementById("checklistContainer");
+      container.innerHTML = "";
+
+      state.items.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "item-card " + (item.status ? "status-" + item.status : "");
+
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+
+        card.innerHTML = `
+          <div class="item-head">
+            <div class="item-num">${item.id}</div>
+            <div class="item-text">${item.text}</div>
+          </div>
+
+          <div class="status-buttons">
+            <button type="button" class="st-btn ${item.status === 'C' ? 'active-C' : ''}" onclick="setItemStatus(${idx}, 'C')">✅ Cumple</button>
+            <button type="button" class="st-btn ${item.status === 'NC' ? 'active-NC' : ''}" onclick="setItemStatus(${idx}, 'NC')">❌ No Cumple</button>
+            <button type="button" class="st-btn ${item.status === 'NA' ? 'active-NA' : ''}" onclick="setItemStatus(${idx}, 'NA')">➖ N/A</button>
+          </div>
+
+          <!-- OBSERVACIÓN + EVIDENCIA FOTOGRÁFICA (TOMAR FOTO O SUBIR) AL COSTADO -->
+          <div class="obs-photo-row">
+            <textarea class="obs-input" placeholder="Observación (opcional)..." oninput="updateItemField(${idx}, 'obs', this.value)">${item.obs || ""}</textarea>
+
+            <div class="photo-slot ${item.photo ? 'has-photo' : ''}">
+              ${item.photo
+                ? `<img src="${item.photo}" alt="Evidencia ${item.id}" onclick="openCameraModal(${idx})" title="Tocar para volver a tomar foto" />
+                   <button type="button" class="photo-remove-btn" onclick="removeItemPhoto(event, ${idx})" title="Quitar foto">✕</button>`
+                : `<button type="button" class="photo-action-btn btn-cam-direct" onclick="openCameraModal(${idx})">📸 Tomar Foto</button>
+                   <button type="button" class="photo-action-btn btn-gal-direct" onclick="triggerItemGallery(${idx})">🖼️ Galería</button>`
+              }
+              <input type="file" id="photoInput-${idx}" accept="image/*" style="display:none;" onchange="handleItemPhoto(event, ${idx})" />
+              <input type="file" id="nativeCamInput-${idx}" accept="image/*" capture="environment" style="display:none;" onchange="handleItemPhoto(event, ${idx})" />
+            </div>
+          </div>
+
+          ${item.status === 'NC' ? `
+            <div class="nc-box">
+              <div class="nc-box-title">⚠️ Criterio NC: Completar Acción Correctiva, Responsable y Fecha</div>
+              <div class="field-group" style="margin-bottom:8px;">
+                <input type="text" class="input-control" style="padding:9px 12px; font-size:13.5px;" placeholder="Acción correctiva requerida..." value="${item.accion || ''}" oninput="updateItemField(${idx}, 'accion', this.value)" />
+              </div>
+              <div class="grid-2">
+                <input type="text" class="input-control" style="padding:9px 12px; font-size:13.5px;" placeholder="Responsable..." value="${item.responsable || ''}" oninput="updateItemField(${idx}, 'responsable', this.value)" />
+                <input type="date" class="input-control" style="padding:9px 12px; font-size:13.5px;" value="${item.fechaComp || tomorrow}" oninput="updateItemField(${idx}, 'fechaComp', this.value)" />
+              </div>
+            </div>
+          ` : ''}
+        `;
+        container.appendChild(card);
+      });
+
+      updateCounters();
+    }
+
+    function setItemStatus(idx, status) {
+      state.items[idx].status = status;
+      if (status === "NC" && !state.items[idx].fechaComp) {
+        state.items[idx].fechaComp = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+      }
+      saveState();
+      renderChecklist();
+    }
+
+    function markAllConforme() {
+      state.items.forEach(it => {
+        if (!it.status) it.status = "C";
+      });
+      saveState();
+      renderChecklist();
+    }
+
+    function updateItemField(idx, field, val) {
+      state.items[idx][field] = val;
+      saveState();
+    }
+
+    function updateCounters() {
+      const c = state.items.filter(i => i.status === "C").length;
+      const nc = state.items.filter(i => i.status === "NC").length;
+      const na = state.items.filter(i => i.status === "NA").length;
+      document.getElementById("cntC").textContent = c;
+      document.getElementById("cntNC").textContent = nc;
+      document.getElementById("cntNA").textContent = na;
+
+      const totalMarcados = c + nc + na;
+      document.getElementById("pill-2").classList.toggle("done", totalMarcados === 11);
+    }
+
+    // CÁMARA EN VIVO DENTRO DEL APLICATIVO (CON FALLBACK NATIVO SI NO HAY PERMISOS)
+    async function openCameraModal(idx) {
+      activeCameraItemIdx = idx;
+      document.getElementById("cameraModalTitle").textContent = `📷 Tomar Evidencia - Ítem ${idx + 1}`;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("nativeCamInput-" + idx).click();
+        return;
+      }
+
+      try {
+        await startCameraStream();
+        document.getElementById("cameraModal").classList.add("open");
+      } catch (err) {
+        // Si el navegador bloquea getUserMedia (por ejemplo en archivo local sin HTTPS), abre cámara nativa del teléfono
+        document.getElementById("nativeCamInput-" + idx).click();
+      }
+    }
+
+    async function startCameraStream() {
+      stopCameraStream();
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+      const video = document.getElementById("cameraVideo");
+      video.srcObject = cameraStream;
+    }
+
+    function switchCameraFacing() {
+      cameraFacingMode = cameraFacingMode === "environment" ? "user" : "environment";
+      startCameraStream().catch(() => {});
+    }
+
+    function stopCameraStream() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+    }
+
+    function closeCameraModal() {
+      stopCameraStream();
+      document.getElementById("cameraModal").classList.remove("open");
+    }
+
+    function stampAndSaveImage(sourceEl, srcWidth, srcHeight, idx) {
+      const maxW = 640;
+      const scale = Math.min(1, maxW / srcWidth);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(srcWidth * scale);
+      canvas.height = Math.round(srcHeight * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(sourceEl, 0, 0, canvas.width, canvas.height);
+
+      // Sello corporativo DHB con fecha e ítem
+      ctx.fillStyle = "rgba(15, 41, 66, 0.78)";
+      ctx.fillRect(0, canvas.height - 24, canvas.width, 24);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 11px sans-serif";
+      const stamp = `DHB | Ítem ${idx + 1} | ${state.fecha || ""}`;
+      ctx.fillText(stamp, 8, canvas.height - 8);
+
+      state.items[idx].photo = canvas.toDataURL("image/jpeg", 0.78);
+      saveState();
+      renderChecklist();
+    }
+
+    function captureCameraPhoto() {
+      const video = document.getElementById("cameraVideo");
+      if (!video || !video.videoWidth || activeCameraItemIdx === null) return;
+      stampAndSaveImage(video, video.videoWidth, video.videoHeight, activeCameraItemIdx);
+      closeCameraModal();
+    }
+
+    // SUBIDA DESDE GALERÍA
+    function triggerItemGallery(idx) {
+      const inp = document.getElementById("photoInput-" + idx);
+      if (inp) inp.click();
+    }
+
+    function removeItemPhoto(e, idx) {
+      e.stopPropagation();
+      state.items[idx].photo = "";
+      saveState();
+      renderChecklist();
+    }
+
+    function handleItemPhoto(e, idx) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          stampAndSaveImage(img, img.width, img.height, idx);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // FIRMAS DIGITALES EN CANVAS
+    let isDrawing = false;
+    const sigCanvas = document.getElementById("sigCanvas");
+    const sigCtx = sigCanvas.getContext("2d");
+
+    function openSigModal(index) {
+      activeSigIndex = index;
+      const titles = {
+        1: "Firma: Inspector / PDR",
+        2: "Firma: Responsable del Área",
+        3: "Firma: Representante SSOMA"
+      };
+      document.getElementById("sigModalTitle").textContent = titles[index];
+      clearCanvas();
+      document.getElementById("sigModal").classList.add("open");
+    }
+
+    function closeSigModal() {
+      document.getElementById("sigModal").classList.remove("open");
+    }
+
+    function clearCanvas() {
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      sigCtx.strokeStyle = "#0F2942";
+      sigCtx.lineWidth = 3;
+      sigCtx.lineCap = "round";
+      sigCtx.lineJoin = "round";
+    }
+
+    function getPos(e) {
+      const rect = sigCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (sigCanvas.width / rect.width),
+        y: (clientY - rect.top) * (sigCanvas.height / rect.height)
+      };
+    }
+
+    sigCanvas.addEventListener("mousedown", e => { isDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+    sigCanvas.addEventListener("mousemove", e => { if (!isDrawing) return; const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
+    window.addEventListener("mouseup", () => { isDrawing = false; });
+
+    sigCanvas.addEventListener("touchstart", e => { e.preventDefault(); isDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); }, { passive: false });
+    sigCanvas.addEventListener("touchmove", e => { e.preventDefault(); if (!isDrawing) return; const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); }, { passive: false });
+    sigCanvas.addEventListener("touchend", () => { isDrawing = false; });
+
+    function saveSignature() {
+      state.firmas[activeSigIndex].img = sigCanvas.toDataURL("image/png");
+      saveState();
+      renderSigPreview(activeSigIndex);
+      closeSigModal();
+    }
+
+    function renderSigPreview(index) {
+      const prev = document.getElementById("sigPrev" + index);
+      if (state.firmas[index]?.img) {
+        prev.innerHTML = `<img src="${state.firmas[index].img}" alt="Firma ${index}" />`;
+      } else {
+        prev.innerHTML = `<span style="color:#64748B; font-size:13px; font-weight:700;">✍️ Tocar aquí para firmar</span>`;
+      }
+    }
+
+    // GENERAR PDF / VISTA DE IMPRESIÓN OFICIAL
+    function downloadPDF() {
+      saveState();
+      const c = state.items.filter(i => i.status === "C").length;
+      const nc = state.items.filter(i => i.status === "NC").length;
+      const na = state.items.filter(i => i.status === "NA").length;
+      const logoUrl = getDhbLogoDataUrl();
+
+      const rowsHtml = state.items.map(it => `
+        <tr>
+          <td style="text-align:center; font-weight:700;">${it.id}</td>
+          <td>${it.text}</td>
+          <td style="text-align:center; font-weight:800; color:#16A34A;">${it.status === 'C' ? 'X' : ''}</td>
+          <td style="text-align:center; font-weight:800; color:#DC2626;">${it.status === 'NC' ? 'X' : ''}</td>
+          <td style="text-align:center; font-weight:800;">${it.status === 'NA' ? 'X' : ''}</td>
+          <td>${it.obs || ''}</td>
+          <td style="text-align:center; width:76px;">
+            ${it.photo ? `<img src="${it.photo}" class="print-photo-thumb" />` : '<span style="color:#94A3B8; font-size:7.5px;">Sin foto</span>'}
+          </td>
+          <td>${it.accion || ''}</td>
+          <td>${it.responsable || ''}</td>
+          <td style="text-align:center;">${it.fechaComp || ''}</td>
+          <td style="text-align:center;">${it.fechaCierre || ''}</td>
+        </tr>
+      `).join("");
+
+      const report = document.getElementById("printReport");
+      report.innerHTML = `
+        <table class="print-header-table">
+          <tr>
+            <td style="width:24%; text-align:center;">
+              <img src="${logoUrl}" style="width:125px; height:auto;" />
+            </td>
+            <td style="width:54%; text-align:center;">
+              <div style="font-size:12px; font-weight:800; color:#0F2942;">INSPECCIÓN DE CONTROLES PREVENTIVOS ANTE EL FENÓMENO EL NIÑO</div>
+              <div style="font-size:9px; color:#475569; margin-top:2px;">Aplicable a frentes de habilitado, corte, doblado, armado y colocación de acero</div>
+            </td>
+            <td style="width:22%; font-size:8.5px;">
+              <strong>N.°:</strong> ${state.numInspeccion || 'FEN-001'}<br/>
+              <strong>Fecha:</strong> ${state.fecha || ''}<br/>
+              <strong>Tipo:</strong> ${state.tipoInspeccion || 'Inicial'}
+            </td>
+          </tr>
+        </table>
+
+        <table class="print-meta-table">
+          <tr>
+            <td style="width:50%;"><strong>Proyecto:</strong> ${state.proyecto || ''}</td>
+            <td style="width:50%;"><strong>Inspector / PDR:</strong> ${state.inspector || ''}</td>
+          </tr>
+          <tr>
+            <td><strong>Empresa:</strong> DHB CONSTRUCCIONES</td>
+            <td><strong>Área / Frente:</strong> ${state.area || ''}</td>
+          </tr>
+          <tr>
+            <td><strong>Actividad:</strong> ${state.actividad || ''}</td>
+            <td><strong>Clima observado:</strong> ${state.clima || ''}</td>
+          </tr>
+        </table>
+
+        <table class="print-main-table">
+          <thead>
+            <tr>
+              <th style="width:4%;">N.°</th>
+              <th style="width:24%;">CONTROLES PREVENTIVOS</th>
+              <th style="width:3%;">C</th>
+              <th style="width:3%;">NC</th>
+              <th style="width:3%;">NA</th>
+              <th style="width:17%;">OBSERVACIÓN</th>
+              <th style="width:12%;">EVIDENCIA FOTOGRÁFICA</th>
+              <th style="width:14%;">ACCIÓN CORRECTIVA</th>
+              <th style="width:8%;">RESPONSABLE</th>
+              <th style="width:6%;">F. COMP.</th>
+              <th style="width:6%;">F. CIERRE</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            <tr style="background:#F8FAFC; font-weight:800;">
+              <td colspan="2" style="text-align:right;">TOTALES:</td>
+              <td style="text-align:center; color:#16A34A;">${c}</td>
+              <td style="text-align:center; color:#DC2626;">${nc}</td>
+              <td style="text-align:center;">${na}</td>
+              <td colspan="6" style="color:#991B1B; font-size:8px;">
+                CRITERIO: Toda condición NC debe generar responsable, fecha compromiso y evidencia de cierre.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table class="print-sig-table">
+          <tr>
+            <td>
+              ${state.firmas[1]?.img ? `<img src="${state.firmas[1].img}" style="max-height:42px;" /><br/>` : ''}
+              <div style="border-top:1px solid #1E293B; margin-top:4px; padding-top:2px; font-weight:700;">
+                ${state.firmas[1]?.nombre || state.inspector || '______________________'}<br/>
+                <span style="font-size:7.5px; color:#475569;">INSPECTOR / PDR</span>
+              </div>
+            </td>
+            <td>
+              ${state.firmas[2]?.img ? `<img src="${state.firmas[2].img}" style="max-height:42px;" /><br/>` : ''}
+              <div style="border-top:1px solid #1E293B; margin-top:4px; padding-top:2px; font-weight:700;">
+                ${state.firmas[2]?.nombre || '______________________'}<br/>
+                <span style="font-size:7.5px; color:#475569;">RESPONSABLE DEL ÁREA</span>
+              </div>
+            </td>
+            <td>
+              ${state.firmas[3]?.img ? `<img src="${state.firmas[3].img}" style="max-height:42px;" /><br/>` : ''}
+              <div style="border-top:1px solid #1E293B; margin-top:4px; padding-top:2px; font-weight:700;">
+                ${state.firmas[3]?.nombre || '______________________'}<br/>
+                <span style="font-size:7.5px; color:#475569;">REPRESENTANTE SSOMA DEL PROYECTO</span>
+              </div>
+            </td>
+          </tr>
+        </table>
+      `;
+
+      setTimeout(() => window.print(), 200);
+    }
+
+    // GENERAR ARCHIVO EXCEL (.XLSX) CON LOGO DHB Y FOTOS AL COSTADO DE OBSERVACIONES
+    async function downloadExcel() {
+      saveState();
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet("Inspeccion FEN", {
+        pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1 }
+      });
+
+      ws.columns = [
+        { width: 6 },   // A: N.°
+        { width: 38 },  // B: Punto de inspección
+        { width: 5 },   // C: C
+        { width: 5 },   // D: NC
+        { width: 5 },   // E: NA
+        { width: 28 },  // F: Observación
+        { width: 22 },  // G: Evidencia fotográfica (al costado)
+        { width: 26 },  // H: Acción correctiva
+        { width: 16 },  // I: Responsable
+        { width: 13 },  // J: Fecha comp.
+        { width: 13 }   // K: Fecha cierre
+      ];
+
+      // Incrustar Logo DHB en encabezado
+      const logoBase64 = getDhbLogoDataUrl(360, 128);
+      const logoId = wb.addImage({ base64: logoBase64, extension: "png" });
+      ws.mergeCells("A1:B2");
+      ws.addImage(logoId, {
+        tl: { col: 0.15, row: 0.15 },
+        ext: { width: 155, height: 54 }
+      });
+
+      ws.mergeCells("C1:K1");
+      ws.getCell("C1").value = "DHB CONSTRUCCIONES - INSPECCIÓN DE CONTROLES PREVENTIVOS ANTE EL FENÓMENO EL NIÑO";
+      ws.getCell("C1").font = { name: "Arial", size: 12, bold: true, color: { argb: "FF0F2942" } };
+      ws.getCell("C1").alignment = { horizontal: "center", vertical: "middle" };
+
+      ws.mergeCells("C2:K2");
+      ws.getCell("C2").value = "Aplicable a frentes de habilitado, corte, doblado, armado y colocación de acero";
+      ws.getCell("C2").font = { name: "Arial", size: 9.5, italic: true, color: { argb: "FF475569" } };
+      ws.getCell("C2").alignment = { horizontal: "center", vertical: "middle" };
+
+      ws.getRow(1).height = 28;
+      ws.getRow(2).height = 22;
+
+      // Metadatos
+      ws.mergeCells("A4:B4"); ws.getCell("A4").value = "Proyecto: " + (state.proyecto || "");
+      ws.mergeCells("C4:G4"); ws.getCell("C4").value = "Fecha: " + (state.fecha || "");
+      ws.mergeCells("H4:K4"); ws.getCell("H4").value = "Inspector / PDR: " + (state.inspector || "");
+
+      ws.mergeCells("A5:B5"); ws.getCell("A5").value = "Empresa: DHB CONSTRUCCIONES";
+      ws.mergeCells("C5:G5"); ws.getCell("C5").value = "Área / Frente: " + (state.area || "");
+      ws.mergeCells("H5:K5"); ws.getCell("H5").value = "Clima observado: " + (state.clima || "");
+
+      ws.mergeCells("A6:B6"); ws.getCell("A6").value = "Actividad: " + (state.actividad || "");
+      ws.mergeCells("C6:G6"); ws.getCell("C6").value = "N.° de inspección: " + (state.numInspeccion || "");
+      ws.mergeCells("H6:K6"); ws.getCell("H6").value = "Tipo: " + (state.tipoInspeccion || "Inicial");
+
+      [4, 5, 6].forEach(r => {
+        ws.getRow(r).height = 20;
+        for (let col = 1; col <= 11; col++) {
+          const cell = ws.getCell(r, col);
+          cell.font = { name: "Arial", size: 9.5, bold: true };
+          cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+        }
+      });
+
+      // Cabecera Tabla
+      const headers = [
+        "N.°", "Punto de inspección", "C", "NC", "NA",
+        "Observación", "Evidencia fotográfica", "Acción correctiva requerida",
+        "Responsable", "Fecha comp.", "Fecha cierre"
+      ];
+      const headerRow = ws.getRow(8);
+      headerRow.height = 26;
+      headers.forEach((h, i) => {
+        const cell = headerRow.getCell(i + 1);
+        cell.value = h;
+        cell.font = { name: "Arial", size: 9.5, bold: true, color: { argb: "FFFFFFFF" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2942" } };
+        cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+      });
+
+      // Filas de los 11 ítems
+      state.items.forEach((it, idx) => {
+        const rNum = 9 + idx;
+        const row = ws.getRow(rNum);
+        row.height = it.photo ? 76 : 28;
+
+        row.getCell(1).value = it.id;
+        row.getCell(2).value = it.text;
+        row.getCell(3).value = it.status === "C" ? "X" : "";
+        row.getCell(4).value = it.status === "NC" ? "X" : "";
+        row.getCell(5).value = it.status === "NA" ? "X" : "";
+        row.getCell(6).value = it.obs || "";
+        row.getCell(7).value = it.photo ? "" : "Sin foto";
+        row.getCell(8).value = it.accion || "";
+        row.getCell(9).value = it.responsable || "";
+        row.getCell(10).value = it.fechaComp || "";
+        row.getCell(11).value = it.fechaCierre || "";
+
+        for (let col = 1; col <= 11; col++) {
+          const cell = row.getCell(col);
+          cell.font = { name: "Arial", size: 9 };
+          cell.alignment = {
+            horizontal: [1, 3, 4, 5, 7, 10, 11].includes(col) ? "center" : "left",
+            vertical: "middle",
+            wrapText: true
+          };
+          cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+        }
+
+        if (it.photo) {
+          const imgId = wb.addImage({ base64: it.photo, extension: "jpeg" });
+          ws.addImage(imgId, {
+            tl: { col: 6.1, row: rNum - 0.9 },
+            ext: { width: 120, height: 88 }
+          });
+        }
+      });
+
+      // Totales
+      const c = state.items.filter(i => i.status === "C").length;
+      const nc = state.items.filter(i => i.status === "NC").length;
+      const na = state.items.filter(i => i.status === "NA").length;
+      const totRow = ws.getRow(20);
+      totRow.height = 24;
+      ws.mergeCells("A20:B20");
+      totRow.getCell(1).value = "TOTALES";
+      totRow.getCell(3).value = c;
+      totRow.getCell(4).value = nc;
+      totRow.getCell(5).value = na;
+      ws.mergeCells("F20:K20");
+      totRow.getCell(6).value = "CRITERIO: toda condición NC debe generar responsable, fecha compromiso y evidencia de cierre.";
+
+      for (let col = 1; col <= 11; col++) {
+        const cell = totRow.getCell(col);
+        cell.font = { name: "Arial", size: 9, bold: true, color: col >= 6 ? { argb: "FF991B1B" } : { argb: "FF0F2942" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+        cell.alignment = { horizontal: col <= 5 ? "center" : "left", vertical: "middle" };
+        cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+      }
+
+      // Firmas
+      ws.getRow(22).height = 55;
+      ws.getRow(23).height = 26;
+      ws.mergeCells("A22:C22");
+      ws.mergeCells("D22:G22");
+      ws.mergeCells("H22:K22");
+
+      ws.mergeCells("A23:C23");
+      ws.getCell("A23").value = `${state.firmas[1]?.nombre || state.inspector || ""}\nInspector / PDR`;
+      ws.mergeCells("D23:G23");
+      ws.getCell("D23").value = `${state.firmas[2]?.nombre || ""}\nResponsable del área`;
+      ws.mergeCells("H23:K23");
+      ws.getCell("H23").value = `${state.firmas[3]?.nombre || ""}\nRepresentante SSOMA del proyecto`;
+
+      [22, 23].forEach(r => {
+        for (let col = 1; col <= 11; col++) {
+          const cell = ws.getCell(r, col);
+          cell.font = { name: "Arial", size: 9, bold: true };
+          cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+          cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+        }
+      });
+
+      if (state.firmas[1]?.img) {
+        const s1 = wb.addImage({ base64: state.firmas[1].img, extension: "png" });
+        ws.addImage(s1, { tl: { col: 0.5, row: 21.15 }, ext: { width: 130, height: 55 } });
+      }
+      if (state.firmas[2]?.img) {
+        const s2 = wb.addImage({ base64: state.firmas[2].img, extension: "png" });
+        ws.addImage(s2, { tl: { col: 4.0, row: 21.15 }, ext: { width: 130, height: 55 } });
+      }
+      if (state.firmas[3]?.img) {
+        const s3 = wb.addImage({ base64: state.firmas[3].img, extension: "png" });
+        ws.addImage(s3, { tl: { col: 8.2, row: 21.15 }, ext: { width: 130, height: 55 } });
+      }
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const fileName = `INSPECCION_FEN_DHB_${(state.numInspeccion || "001").replace(/[^a-zA-Z0-9_-]/g, "_")}_${state.fecha || "fecha"}.xlsx`;
+      saveAs(blob, fileName);
+    }
+
+    // INICIALIZACIÓN
+    setupPWA();
+    loadState();
+  </script>
+</body>
+</html>
